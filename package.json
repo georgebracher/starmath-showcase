@@ -1,0 +1,26 @@
+{
+  "dependencies": {
+    "astronomy-engine": "^2.1.19"
+  },
+  "private": true,
+  "scripts": {
+    "data": "python3 engine/fetch_ephe.py && python3 engine/export_web_data.py",
+    "setup": "node tools/setup.mjs",
+    "deploy": "node tools/publish.mjs deploy",
+    "preview": "node tools/publish.mjs preview",
+    "deploy:worker": "node tools/publish.mjs deploy:worker",
+    "stage": "node tools/publish.mjs stage",
+    "test": "node test/functions.test.mjs && node test/smoke.mjs",
+    "test:functions": "node test/functions.test.mjs",
+    "test:browser": "node test/smoke.mjs",
+    "probes": "python3 engine/validate.py"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^24.0.0",
+    "wrangler": "4.147.0"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "Star Math",
+  "short_name": "Star Math",
+  "lang": "en",
+  "description": "The real sky, decoded. Positions, line-ups and honest odds, explained for beginners.",
+  "start_url": "/starmath/",
+  "scope": "/starmath/",
+  "display": "standalone",
+  "background_color": "#06080f",
+  "theme_color": "#06080f",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/starmath/",
+  "orientation": "portrait"
+}

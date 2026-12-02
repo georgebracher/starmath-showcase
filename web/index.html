@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Star Math</title>
+<!-- apply the saved theme before first paint so there's no cosmic->litha flash -->
+<script>try{var t=localStorage.getItem("sm_theme");if(t&&t!=="cosmic")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<meta name="description" content="The real sky in plain English. Positions, line-ups and honest odds.">
+<!-- link unfurls (tester invites, shares) -->
+<meta property="og:title" content="Star Math">
+<meta property="og:description" content="The real sky in plain English. Positions, line-ups and honest odds.">
+<meta property="og:image" content="%%SITE_URL%%/starmath/og.png">
+<meta property="og:url" content="%%SITE_URL%%/starmath/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#06080f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Star Math">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<style>
+  :root{
+    --sky-0:#0a0e1b; --sky-1:#111830; --sky-2:#1a2340;
+    --line:rgba(208,218,255,.10); --line-2:rgba(208,218,255,.18);
+    --ink:#eef1fb; --muted:#98a2c4; --faint:#868fb4;   /* faint tier lifted to clear WCAG AA on the dark ground */
+    --brass:#d9ab52; --brass-2:#f0c877;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,ui-serif,serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --edge:inset 0 1px 0 rgba(255,255,255,.06);
+    --sh-card:0 8px 24px -10px rgba(0,0,0,.55);
+    --panel:#141b33; --panel-2:#1a2340; --num:#c8cee6; --on-accent:#20180a; --ink-soft:#cdd3ea;
+    --tw-rgb:238,242,255;               /* twinkle/mote colour, themed */
+    --accent-rgb:240,200,119; --glass:rgba(22,30,58,.5); --fab-bg:rgba(20,27,51,.82);
+    color-scheme:dark;
+    /* DIAL PALETTE (read by the canvas as rgb triplets so it can vary alpha).
+       These are the cosmic defaults = the exact literals the dial used to hardcode.
+       A [data-theme] block re-tints the whole wheel by overriding just these. */
+    --dial-accent-rgb:240,200,119;      /* brass gold: selection, ticks, aspects, sun glow */
+    --dial-accent-deep-rgb:217,171,82;  /* deeper gold: selected ring wash */
+    --dial-line-rgb:208,218,255;        /* moonlight: grid lines + ring fills */
+    --dial-label-rgb:170,178,208;       /* muted labels (consolidates 3 near-dupes) */
+    --dial-birth-rgb:191,140,240;       /* birth-chart overlay */
+    --dial-birth-label-rgb:205,168,248;
+    --dial-aspect-rgb:126,214,168;      /* aspect lines (consolidates 2) */
+    --dial-ink:#eef1fb;                 /* planet name text */
+    --dial-centre:#6fb0e8;              /* the Earth dot at the hub */
+  }
+  /* ===== THEME: Litha (Sri Lankan almanac) — ink on parchment, vermilion accent.
+     Chrome + dial both re-tint; the starfield is hidden and the sky gradient
+     becomes aged paper. No math or copy changes, purely the look. ===== */
+  :root[data-theme="litha"]{
+    --sky-0:#efe6d0; --sky-1:#e8dcbe; --sky-2:#ded0ac;
+    --line:rgba(74,54,26,.16); --line-2:rgba(74,54,26,.28);
+    --ink:#2c2314; --muted:#665737; --faint:#6d5c3a;
+    --brass:#7f301c; --brass-2:#93381f;      /* almanac vermilion, dark enough to read as small text (AA) */
+    --edge:inset 0 1px 0 rgba(255,255,255,.5);
+    --sh-card:0 8px 22px -12px rgba(74,54,26,.4);
+    color-scheme:light;
+    --panel:#f5ecd6; --panel-2:#f0e6cc; --num:#3a2e1c; --on-accent:#fff5ec; --ink-soft:#43372a;
+    --tw-rgb:150,110,62;                /* warm dust motes for the almanac */
+    --accent-rgb:147,56,31; --glass:rgba(255,250,240,.5); --fab-bg:rgba(245,236,214,.86);
+    --dial-accent-rgb:168,72,44;             /* vermilion ink */
+    --dial-accent-deep-rgb:150,58,34;
+    --dial-line-rgb:92,70,38;                /* sepia ink for grid + rings */
+    --dial-label-rgb:110,93,66;
+    --dial-birth-rgb:126,84,150;             /* muted plum, still reads on paper */
+    --dial-birth-label-rgb:104,66,128;
+    --dial-aspect-rgb:74,118,86;             /* muted green ink */
+    --dial-ink:#2c2314;
+    --dial-centre:#37618f;                   /* ink blue hub */
+    --dial-on-light:1;                        /* tells the canvas to rim pale dots */
+  }
+  /* the dial itself becomes parchment too (it hardcodes its own dark gradient) */
+  :root[data-theme="litha"] .mapcard{background:radial-gradient(120% 90% at 50% 40%,#f6eeda 0%,#e9dcbd 72%)}
+  :root[data-theme="litha"] body::before{background:radial-gradient(120% 80% at 50% 12%,rgba(200,150,80,.18),transparent 55%),linear-gradient(180deg,#f3ead6 0%,#ece0c4 45%,#e4d6b6 100%)}
+  :root[data-theme="litha"] body::after{background:radial-gradient(130% 100% at 50% 42%,transparent 60%,rgba(120,92,48,.12) 100%)}
+  html[data-theme="litha"]{background:#ece0c4}   /* :root IS html, so target it directly (overscroll colour) */
+  :root[data-theme="litha"] .sf-shoot{display:none}   /* no shooting stars on paper; motes keep drifting */
+
+  /* ===== THEME: Tide (water) — sunlit shore, deep-sea teal accent. Moon drives
+     tides, so this one's earned. Light dial, aqua motes. ===== */
+  :root[data-theme="tide"]{
+    --sky-0:#e9f2f1; --sky-1:#d7e8e7; --sky-2:#c2dbdb;
+    --line:rgba(18,64,68,.15); --line-2:rgba(18,64,68,.27);
+    --ink:#0f2b31; --muted:#37585d; --faint:#33565b;
+    --brass:#0a525c; --brass-2:#0c6270;      /* deep sea teal */
+    --edge:inset 0 1px 0 rgba(255,255,255,.6); --sh-card:0 8px 22px -12px rgba(18,64,68,.35);
+    color-scheme:light;
+    --panel:#eff7f6; --panel-2:#e5f0ef; --num:#123a41; --on-accent:#effbfa; --ink-soft:#22484e;
+    --tw-rgb:64,150,155; --accent-rgb:12,98,112; --glass:rgba(255,255,255,.44); --fab-bg:rgba(233,245,244,.86);
+    --dial-accent-rgb:11,98,112; --dial-accent-deep-rgb:8,74,86;
+    --dial-line-rgb:36,92,98; --dial-label-rgb:52,92,98;
+    --dial-birth-rgb:140,84,150; --dial-birth-label-rgb:112,62,120;
+    --dial-aspect-rgb:178,96,58; --dial-ink:#0f2b31; --dial-centre:#0a525c; --dial-on-light:1;
+  }
+  :root[data-theme="tide"] .mapcard{background:radial-gradient(120% 90% at 50% 40%,#f2f9f8 0%,#dbeceb 72%)}
+  :root[data-theme="tide"] body::before{background:radial-gradient(120% 80% at 50% 10%,rgba(90,170,175,.16),transparent 55%),linear-gradient(180deg,#eaf4f3 0%,#dcebe9 45%,#cfe2df 100%)}
+  :root[data-theme="tide"] body::after{background:radial-gradient(130% 100% at 50% 42%,transparent 60%,rgba(30,90,95,.10) 100%)}
+  html[data-theme="tide"]{background:#dcebe9}
+  :root[data-theme="tide"] .sf-shoot{display:none}
+
+  /* ===== THEME: Grove (earth) — dawn forest, bloom-rose accent on sage. The
+     tropical zodiac is the seasonal wheel, so greenery fits. Light dial, pollen. ===== */
+  :root[data-theme="grove"]{
+    --sky-0:#eef1e4; --sky-1:#e2e8d2; --sky-2:#d1dbbd;
+    --line:rgba(44,58,24,.16); --line-2:rgba(44,58,24,.28);
+    --ink:#212f19; --muted:#495636; --faint:#4b5836;
+    --brass:#7c3149; --brass-2:#8c3856;      /* bloom rose (dark enough for small text, AA) */
+    --edge:inset 0 1px 0 rgba(255,255,255,.55); --sh-card:0 8px 22px -12px rgba(44,58,24,.32);
+    color-scheme:light;
+    --panel:#f2f5e8; --panel-2:#e9efd8; --num:#2a3a1f; --on-accent:#fdeef2; --ink-soft:#38472a;
+    --tw-rgb:150,160,88; --accent-rgb:140,56,86; --glass:rgba(252,253,244,.45); --fab-bg:rgba(237,243,224,.86);
+    --dial-accent-rgb:138,58,84; --dial-accent-deep-rgb:108,44,64;
+    --dial-line-rgb:76,92,52; --dial-label-rgb:86,100,60;
+    --dial-birth-rgb:118,88,150; --dial-birth-label-rgb:98,68,126;
+    --dial-aspect-rgb:66,116,78; --dial-ink:#212f19; --dial-centre:#3a6a4a; --dial-on-light:1;
+  }
+  :root[data-theme="grove"] .mapcard{background:radial-gradient(120% 90% at 50% 40%,#f3f6e9 0%,#e1e8ce 72%)}
+  :root[data-theme="grove"] body::before{background:radial-gradient(120% 80% at 50% 10%,rgba(150,170,90,.16),transparent 55%),linear-gradient(180deg,#eef2e2 0%,#e4ead0 45%,#dae1c0 100%)}
+  :root[data-theme="grove"] body::after{background:radial-gradient(130% 100% at 50% 42%,transparent 60%,rgba(70,86,40,.10) 100%)}
+  html[data-theme="grove"]{background:#e4ead0}
+  :root[data-theme="grove"] .sf-shoot{display:none}
+
+  /* ===== THEME: Ember (fire) — dusk coals, ember-orange accent on deep plum.
+     Dark dial like Cosmic; motes drift like rising sparks. ===== */
+  :root[data-theme="ember"]{
+    --sky-0:#1b1013; --sky-1:#251419; --sky-2:#321a20;
+    --line:rgba(255,180,140,.13); --line-2:rgba(255,180,140,.22);
+    --ink:#f7e9e2; --muted:#c39c91; --faint:#a97e72;
+    --brass:#d2662c; --brass-2:#f2903f;      /* ember orange */
+    --edge:inset 0 1px 0 rgba(255,255,255,.06); --sh-card:0 8px 24px -10px rgba(0,0,0,.6);
+    color-scheme:dark;
+    --panel:#2a161b; --panel-2:#321c22; --num:#f0d2c2; --on-accent:#1c0d07; --ink-soft:#e6c6ba;
+    --tw-rgb:245,160,95; --accent-rgb:242,144,63; --glass:rgba(45,22,28,.5); --fab-bg:rgba(40,20,26,.85);
+    --dial-accent-rgb:242,144,63; --dial-accent-deep-rgb:200,108,44;
+    --dial-line-rgb:214,152,122; --dial-label-rgb:196,146,124;
+    --dial-birth-rgb:206,152,240; --dial-birth-label-rgb:216,178,250;
+    --dial-aspect-rgb:120,204,152; --dial-ink:#f7e9e2; --dial-centre:#e0884a;
+  }
+  :root[data-theme="ember"] .mapcard{background:radial-gradient(120% 90% at 50% 42%,#2a1519 0%,#1a0e11 70%)}
+  :root[data-theme="ember"] body::before{background:radial-gradient(120% 70% at 50% 90%,rgba(190,84,42,.17),transparent 60%),linear-gradient(180deg,#140a0c 0%,#1b1013 40%,#241318 78%,#331a20 100%)}
+  :root[data-theme="ember"] body::after{background:radial-gradient(130% 100% at 50% 42%,transparent 56%,rgba(10,4,5,.5) 100%)}
+  html[data-theme="ember"]{background:#140a0c}
+  :root[data-theme="ember"] .sf-shoot{display:none}
+  *{box-sizing:border-box}
+  html,body{margin:0;overflow-x:hidden;max-width:100vw;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  html{background:#06080f}
+  body{overscroll-behavior-x:none}
+  body{background:transparent;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;min-height:100vh;-webkit-tap-highlight-color:transparent;
+    padding-top:calc(env(safe-area-inset-top,0px) + var(--hero-h))}   /* room for the FIXED hero bar */
+  /* zenith-to-horizon sky: one composited fixed layer, never repaints on scroll */
+  body::before{content:"";position:fixed;top:0;right:0;bottom:0;left:0;z-index:-3;background:radial-gradient(120% 70% at 50% 90%,rgba(60,82,140,.16),transparent 60%),linear-gradient(180deg,#06080f 0%,#0a0e1b 40%,#0c1226 78%,#141a38 100%)}
+  body::after{content:"";position:fixed;top:0;right:0;bottom:0;left:0;z-index:-2;pointer-events:none;background:radial-gradient(130% 100% at 50% 42%,transparent 56%,rgba(3,5,12,.55) 100%)}
+  .sf{position:fixed;top:-8%;right:-8%;bottom:-8%;left:-8%;width:116%;height:116%;z-index:-1;pointer-events:none;will-change:transform}
+  #sf-far{animation:sfdrift 140s ease-in-out infinite}
+  #sf-near{animation:sfdrift2 78s ease-in-out infinite}
+  @keyframes sfdrift{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(-2.4%,1.5%,0)}}
+  @keyframes sfdrift2{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(-4.8%,3%,0)}}
+  .sf-tw{position:fixed;z-index:-1;width:2px;height:2px;border-radius:50%;background:radial-gradient(circle,rgba(var(--tw-rgb),1) 0%,rgba(var(--tw-rgb),.4) 40%,transparent 70%);pointer-events:none;opacity:.5;animation:sftw ease-in-out infinite}
+  @keyframes sftw{0%,100%{opacity:.22;transform:scale(.8)}50%{opacity:1;transform:scale(1.45)}}
+  .sf-shoot{position:fixed;z-index:-1;top:11%;left:72%;width:2px;height:2px;border-radius:50%;background:#fff;box-shadow:0 0 5px 1px rgba(255,255,255,.7);pointer-events:none;opacity:0;animation:sfshoot 17s ease-in infinite}
+  @keyframes sfshoot{0%,90%{opacity:0;transform:translate(0,0) scale(1)}92%{opacity:.9}100%{opacity:0;transform:translate(-190px,120px) scale(.35)}}
+  @media (prefers-reduced-motion:reduce){#sf-far,#sf-near,.sf-tw,.sf-shoot{animation:none}}
+  /* a whisper of static film grain to dither dark-gradient banding on OLED */
+  #grain{position:fixed;top:0;right:0;bottom:0;left:0;z-index:9;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:150px}
+  /* bottom + side safe areas: Android 16 forces edge-to-edge at target SDK 36
+     (opt-out ignored), so content must clear the transparent gesture/3-button
+     nav bar and any landscape cutout (audit 2026-07-22 P1). Longhand env() only —
+     never `inset:` shorthand (Samsung Internet <14 drops it). */
+  .wrap{position:relative;z-index:1;max-width:480px;margin:0 auto;
+    padding:20px calc(env(safe-area-inset-right,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 56px) calc(env(safe-area-inset-left,0px) + 16px)}
+  /* dormant "get the app" bar (get-app.js; only on Android browsers when PLAY_LIVE) */
+  /* (dormant until PLAY_LIVE) slots BELOW the fixed hero bar, not under/over it */
+  #getAppBar{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--hero-h));z-index:49;display:flex;align-items:center;justify-content:center;gap:11px;flex-wrap:wrap;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line-2);box-shadow:var(--sh-card);font-size:13px;color:var(--ink)}
+  #getAppBar .ga-t{font-weight:600}
+  #getAppBar .ga-get{background:linear-gradient(180deg,var(--brass-2),var(--brass));color:var(--on-accent);text-decoration:none;font-weight:700;padding:5px 13px;border-radius:8px;font-size:12.5px}
+  #getAppBar .ga-x{background:none;border:0;color:var(--muted);font-size:12.5px;cursor:pointer;text-decoration:underline;padding:4px}
+  h1{font-family:var(--serif);font-weight:600;font-size:22px;margin:0}
+  h1 em{color:var(--brass-2);font-style:italic}
+  .sub{font-size:12.5px;color:var(--faint);margin:1px 0 14px}
+
+  .mapcard{background:radial-gradient(120% 90% at 50% 42%,#111a34 0%,#0a0f20 70%);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--edge),var(--sh-card)}
+  .m-head{display:flex;justify-content:space-between;align-items:center;padding:13px 15px 3px}
+  .m-head .t{font-family:var(--serif);font-size:16.5px}
+  .m-head .live{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--brass)}
+  #map{display:block;width:100%;touch-action:manipulation}
+  #map:focus-visible{outline:2px solid var(--brass-2);outline-offset:-2px;border-radius:6px}
+  .m-cap{padding:0 15px;font-size:12px;color:var(--faint)}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;padding:10px 15px 14px}
+  .chip{border:1px solid var(--line-2);background:var(--sky-2);color:var(--muted);font-size:12px;padding:5px 10px;border-radius:99px;cursor:pointer}
+  .chip:hover{color:var(--brass-2);border-color:rgba(240,200,119,.4)}
+
+  .controls{display:flex;align-items:center;gap:8px;margin:12px 0 4px;flex-wrap:wrap}
+  .btn{border:1px solid var(--line-2);background:var(--sky-2);color:var(--ink);font-weight:600;font-size:13.5px;padding:9px 13px;border-radius:10px;cursor:pointer}
+  a.btn{text-decoration:none;display:inline-block}
+  .btn.primary{border:0;color:var(--on-accent);background:linear-gradient(180deg,var(--brass-2),var(--brass))}
+  /* action buttons: DO something (open a chart, decode, opt into notifications),
+     so they read as a deliberate press, not a passive info tap. Louder than a
+     plain .btn, calmer than the full-gold .primary. Per-theme via --accent-rgb. */
+  .btn.act{border:1.5px solid rgba(var(--accent-rgb),.55);background:linear-gradient(180deg,rgba(var(--accent-rgb),.13),rgba(var(--accent-rgb),.05));color:var(--brass-2);font-weight:700;box-shadow:0 3px 12px -5px rgba(var(--accent-rgb),.4)}
+  .btn.act:hover,.btn.act:focus-visible{border-color:rgba(var(--accent-rgb),.9);background:linear-gradient(180deg,rgba(var(--accent-rgb),.19),rgba(var(--accent-rgb),.08))}
+  #cal .cal-ev{cursor:pointer;transition:color .15s ease,border-color .15s ease}
+  #cal .cal-ev:hover,#cal .cal-ev:active{color:var(--brass-2)}
+  #cal .cal-ev:hover b{color:var(--brass-2) !important}
+  .btn:active,.chip:active,select.btn:active{transform:scale(.97);filter:brightness(1.09)}
+  .fev:active,.prow:active,.tasp:active,tbody tr:active td{filter:brightness(1.18)}
+  @media (prefers-reduced-motion:reduce){.btn:active,.chip:active{transform:none}}
+  select.btn{-webkit-appearance:none;appearance:none;padding-right:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23d9ab52' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center}
+  .date{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--brass);margin:6px 0 2px}
+  /* the date-jump control: keep the native picker but dress it as a .btn */
+  input[type=date].btn{-webkit-appearance:none;appearance:none;font-family:inherit;color:var(--muted);min-height:38px;max-width:132px}
+  input[type=date].btn::-webkit-calendar-picker-indicator{filter:invert(.6) sepia(.4) saturate(3) hue-rotate(-15deg);cursor:pointer}
+
+  .tray{border:1px solid var(--line-2);border-left:3px solid var(--brass);border-radius:14px;background:var(--panel)}
+  .tray .pad{padding:12px 14px}
+  .tray h3{font-family:var(--serif);font-size:16px;color:var(--brass-2);margin:0 0 4px;font-weight:600}
+  .tray p{margin:0;font-size:14px;color:var(--ink-soft)}
+  .tray .pos{display:inline-block;margin-top:8px;font-size:12.5px;color:var(--muted)}
+  .tray-art{display:block;width:min(44vw,180px);aspect-ratio:1;border-radius:14px;margin:2px auto 10px;
+    border:1px solid var(--line-2);box-shadow:0 4px 18px rgba(0,0,0,.45)}
+  .tray .x{position:sticky;top:0;margin-left:auto;margin-bottom:-24px;display:block;background:none;border:0;color:var(--faint);cursor:pointer;font-size:18px;line-height:1;padding:2px 4px;z-index:3}
+  /* richer sheet: a "where it sits" block and a "what it's touching" aspect list */
+  .tray .sec-h{font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--brass);margin:15px 0 7px}
+  .tray .dl{font-size:13px;color:var(--ink-soft);line-height:1.5;margin:6px 0}
+  .tray .dl b{color:var(--ink)}
+  .tray .flag{border-left:2px solid var(--brass);padding-left:10px;margin:8px 0}
+  .tray .arow{padding:9px 0;border-top:1px solid var(--line)}
+  .tray .ah{font-size:13.5px;color:var(--ink);line-height:1.45}
+  .tray .ag{color:var(--brass-2);font-weight:600}
+  .tray .an{font-size:12.5px;color:var(--muted);line-height:1.42;margin-top:3px}
+  .tray .an b{color:var(--ink-soft);font-weight:600}
+  .tray .quiet{font-size:12.5px;color:var(--muted)}
+
+  .tablecard{margin-top:16px;background:linear-gradient(180deg,rgba(22,30,58,.52),rgba(13,20,40,.46));border:1px solid var(--line);border-radius:16px;padding:14px 14px 8px;box-shadow:var(--edge),var(--sh-card)}
+  .tablecard h2{font-family:var(--serif);font-size:16.5px;font-weight:600;margin:0 0 2px}
+  .tablecard .hint{font-size:11.5px;color:var(--faint);margin:0 0 8px}
+  .tscroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:380px}
+  td{padding:7px 6px;border-top:1px solid var(--line);white-space:nowrap}
+  tr{cursor:pointer}
+  tr.sel td{background:rgba(217,171,82,.07)}
+  td .si{color:var(--faint);font-size:11.5px}
+  td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--num)}
+  .rx{color:var(--brass-2);font-style:normal}
+  .fev{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 2px;border-top:1px solid var(--line);cursor:pointer}
+  .fev:hover .fp{color:var(--brass-2)}
+  .fev .fp{font-weight:600;font-size:13.5px}
+  .fev .fd{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .fev .fr{font-size:12px;color:var(--brass-2);white-space:nowrap}
+  .fev .fg{font-size:11.5px;color:var(--faint)}
+  .kk{color:var(--brass-2);font-size:10px;border:1px solid rgba(240,200,119,.4);border-radius:5px;padding:0 4px;vertical-align:1px}
+  .backup{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .backup .btn{flex:1 1 auto}
+  .bkhint{margin-top:8px !important}
+  .pform{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .pform input,.pform select{background:var(--sky-2);border:1px solid var(--line-2);color:var(--ink);font:inherit;font-size:16px;padding:9px 10px;border-radius:9px;min-width:0}
+  .pgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  @media (max-width:420px){.pgrid{grid-template-columns:1fr 1fr}}
+
+  .coach{background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.4);border-radius:11px;padding:9px 12px;font-size:13px;color:var(--ink-soft);margin:0 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .coach-x{margin-left:auto;color:var(--brass-2);font-weight:700;cursor:pointer;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+  tbody tr td:last-child::after{content:" ›";color:rgba(240,200,119,.55)}
+  .prow b::after,.tasp b::after{content:" ›";color:rgba(240,200,119,.55)}
+  .fev::after{content:"›";color:rgba(240,200,119,.55);align-self:center}
+  .prow:hover,.tasp:hover,tbody tr:hover td,.fev:hover{background:rgba(217,171,82,.06)}
+  /* keyboard path: the same rows a pointer can tap are tabbable + Enter/Space
+     activated (wired in decoder.js); make focus visible without nuking the
+     subtle look for mouse users */
+  .prow:focus-visible,.tasp:focus-visible,.synprow:focus-visible,.fev:focus-visible,tbody tr:focus-visible{outline:2px solid var(--brass-2);outline-offset:-2px;border-radius:6px}
+  .fev .fr:focus-visible{outline:2px solid var(--brass-2);border-radius:6px}
+  .tour-glow{outline:2px solid var(--brass-2);outline-offset:3px;border-radius:10px;animation:tourpulse 1.2s ease-in-out infinite}
+  @keyframes tourpulse{0%,100%{outline-color:rgba(240,200,119,.9)}50%{outline-color:rgba(240,200,119,.25)}}
+  /* anchored at the TOP: targets scroll to viewport centre and sheets rise
+     from the bottom, so up here the tip can never cover either (tester 2026-08-11:
+     the old 50%/50% tip sat exactly on top of the thing it was pointing at) */
+  .tour-tip{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + var(--hero-h) + 10px);transform:translateX(-50%);z-index:50;background:var(--panel-2);border:1px solid var(--brass);color:var(--ink);font-size:14px;padding:10px 34px 10px 16px;border-radius:12px;box-shadow:0 10px 30px -10px rgba(0,0,0,.8);max-width:88vw;text-align:center;cursor:pointer}
+  .tour-tip b{color:var(--brass-2)}
+  .tour-tip .tour-next{display:block;margin-top:6px;color:var(--brass-2);font-weight:600}
+  .tour-tip .tour-end{position:absolute;top:2px;right:4px;background:none;border:0;color:var(--faint);font-size:16px;line-height:1;padding:4px 6px;cursor:pointer}
+  @media (prefers-reduced-motion:reduce){.tour-glow{animation:none}}
+  .foot{margin-top:18px;font-size:11px;color:var(--faint);text-align:center;line-height:1.6}
+
+  /* peak feature: the type-and-Decode box. Was blending into every other card,
+     so it now carries an accent border + glow and lights up on focus. */
+  .ask{margin:0 0 14px;background:var(--panel);border:1.5px solid rgba(var(--accent-rgb),.5);border-radius:16px;padding:13px 14px;box-shadow:0 0 0 4px rgba(var(--accent-rgb),.06),0 12px 32px -12px rgba(var(--accent-rgb),.32),var(--sh-card);transition:border-color .2s ease,box-shadow .2s ease}
+  .ask:focus-within{border-color:rgba(var(--accent-rgb),.9);box-shadow:0 0 0 4px rgba(var(--accent-rgb),.1),0 14px 36px -12px rgba(var(--accent-rgb),.45),var(--sh-card)}
+  .ask label{display:block;font-family:var(--serif);font-size:15px;font-weight:600;color:var(--brass-2);margin-bottom:7px;letter-spacing:.01em}
+  .ask label::after{content:"";display:inline-block;width:6px;height:6px;margin-left:7px;border-radius:50%;background:var(--brass-2);vertical-align:middle;box-shadow:0 0 8px 1px rgba(var(--accent-rgb),.7);animation:askpulse 2.4s ease-in-out infinite}
+  @keyframes askpulse{0%,100%{opacity:.45}50%{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.ask label::after{animation:none}}
+  .ask .row{display:flex;gap:8px;align-items:flex-end}
+  .ask .btn.primary{padding:11px 17px;font-size:14px}
+  .ask .seeds{margin:9px 2px 1px;font-size:11.5px;line-height:1.4;color:var(--muted)}
+  .ask .seeds:empty{display:none}
+  .ask .seeds b{color:var(--brass-2);font-variant-numeric:tabular-nums;font-weight:600}
+  .ask .seeds .seed-why{color:var(--faint)}
+  .ask .seeds.out b{color:var(--brass-2)}
+  /* saved-chart shortcuts: tap a name to drop it into the question, so it's
+     obvious you can ask about a specific person's chart (tester ask 2026-07-08). */
+  .ask .ask-people{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 1px;max-height:118px;overflow-y:auto;overscroll-behavior:contain}
+  .ask .ask-people:empty{display:none}
+  .ask .ask-starters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 1px}
+  .ask .ask-starters:empty{display:none}
+  .ask .st-chip{font-size:12px;padding:4px 10px;text-align:left;max-width:100%;white-space:normal;border-radius:14px}
+  #go.nudge{animation:goNudge 1.1s ease 2}
+  @keyframes goNudge{50%{box-shadow:0 0 14px rgba(var(--accent-rgb),.65)}}
+  @media (prefers-reduced-motion:reduce){#go.nudge{animation:none}}
+  .ask .ap-lab{font-size:11px;letter-spacing:.03em;text-transform:uppercase;color:var(--faint);margin-right:2px}
+  .ask .ap-chip{font-size:12px;padding:4px 10px}
+  .ask .ap-chip .ap-you{color:var(--brass-2);font-size:.85em}
+  /* tap-to-define glossary: jargon gets a dotted underline; tapping pops a small
+     definition at the word (glossary.js). The whole app is "mansplained". */
+  .gloss{border-bottom:1px dotted rgba(var(--accent-rgb),.7);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .gloss:active{color:var(--brass-2)}
+  .gloss-pop{position:fixed;z-index:60;max-width:min(280px,calc(100vw - 16px));background:var(--panel-2);border:1px solid rgba(var(--accent-rgb),.5);border-radius:12px;padding:11px 13px;box-shadow:0 16px 44px -10px rgba(0,0,0,.82),0 0 0 1px rgba(var(--accent-rgb),.08);font-size:13px;line-height:1.46;color:var(--ink-soft);animation:glosspop .16s ease}
+  .gloss-pop b{font-family:var(--serif);font-size:15px;font-weight:600;color:var(--brass-2)}
+  .gloss-pop .gp-si{color:var(--faint);font-size:12px;margin-left:5px}
+  .gloss-pop .gp-d{display:block;margin-top:5px}
+  @keyframes glosspop{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+  /* ambient-sound pill glows + softly pulses while playing (generative audio, ambient.js) */
+  #audio.on{border-color:rgba(var(--accent-rgb),.85);box-shadow:0 0 0 1px rgba(var(--accent-rgb),.25),0 0 12px -2px rgba(var(--accent-rgb),.45);animation:audiopulse 2.6s ease-in-out infinite}
+  /* notifications opt-in reads as a pill too (stays in the me-today card: the nudge is
+     computed from YOUR chart, so it only makes sense once one is saved). */
+  #pushBtn{border-radius:99px;padding:9px 15px}
+  @keyframes audiopulse{0%,100%{box-shadow:0 0 0 1px rgba(var(--accent-rgb),.2),0 0 10px -3px rgba(var(--accent-rgb),.35)}50%{box-shadow:0 0 0 1px rgba(var(--accent-rgb),.35),0 0 18px -2px rgba(var(--accent-rgb),.6)}}
+  @media (prefers-reduced-motion:reduce){#audio.on{animation:none}}
+  .ask textarea{flex:1;background:transparent;border:0;resize:none;color:var(--ink);font:inherit;font-size:16px;line-height:1.4;padding:0;min-height:40px}
+  .ask textarea:focus{outline:none}
+  .decode-out{background:var(--panel);border:1px solid var(--line-2);border-left:3px solid var(--brass);border-radius:14px;padding:15px 15px 12px}
+  /* bottom sheet: whatever you tap, the answer rises in the SAME place, always on screen */
+  /* sheets live in the DOM always, hidden via visibility/opacity/transform so
+     they animate IN and OUT for free (class removal transitions out) */
+  .tray,.decode-out{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:min(464px,calc(100vw - 20px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));max-height:56vh;overflow-y:auto;z-index:40;box-shadow:0 18px 50px -12px rgba(0,0,0,.85);visibility:hidden;opacity:0;transform:translate(-50%,16px);pointer-events:none;transition:opacity .2s ease,transform .2s ease,visibility 0s .2s}
+  .tray.show,.decode-out.show{visibility:visible;opacity:1;transform:translate(-50%,0);pointer-events:auto;transition:opacity .22s ease,transform .3s cubic-bezier(.22,1,.36,1),visibility 0s}
+  .tray.show::before,.decode-out.show::before{content:"";display:block;width:38px;height:4px;border-radius:99px;background:rgba(208,218,255,.25);margin:0 auto 10px}
+  .scrim{position:fixed;top:0;right:0;bottom:0;left:0;z-index:39;background:rgba(6,9,18,.42);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility 0s .2s}
+  .scrim.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s ease,visibility 0s}
+  @media (prefers-reduced-motion:reduce){.tray,.decode-out,.scrim{transition:none}}
+  .decode-out h3{font-family:var(--serif);font-size:18px;font-weight:600;margin:0 0 8px;color:var(--ink)}
+  .decode-out h3 .si,.decode-out .si{color:var(--faint);font-size:.8em;font-weight:400}
+  .decode-out p{margin:9px 0 0;font-size:14px;color:var(--ink-soft)}
+  .decode-out .rows{display:flex;flex-direction:column;gap:0;margin:4px 0 2px}
+  .decode-out .rows div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .decode-out .rows span{color:var(--muted)}
+  .decode-out .rows b{font-family:var(--mono);font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+  .decode-out .pct{display:flex;align-items:baseline;gap:10px;margin:12px 0 4px}
+  .decode-out .pct-num{font-family:var(--serif);font-weight:600;font-size:32px;line-height:1;color:var(--brass-2);font-variant-numeric:tabular-nums}
+  .decode-out .pct-lab{font-size:12px;color:var(--muted);line-height:1.35;max-width:24ch}
+  .decode-out .vline{font-family:var(--serif);font-size:15px;margin:8px 0 8px}
+  .decode-out .vline b{color:var(--brass-2)}
+  .decode-out .bar{position:relative;height:10px;border-radius:99px;background:linear-gradient(90deg,#3f5f93 0%,#4f7f8f 26%,var(--brass) 58%,#c9718f 82%,#d6577f 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+  .decode-out .pin{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;transform:translate(-50%,-50%);background:#0a0e1b;border:2.5px solid var(--brass-2);box-shadow:0 0 12px 2px rgba(240,200,119,.45)}
+  .decode-out .scale{display:flex;justify-content:space-between;margin-top:6px;font-size:9.5px;letter-spacing:.04em;color:var(--faint);text-transform:uppercase}
+  .decode-out .ln{font-size:13px;color:var(--muted)}
+  .decode-out .src{font-size:11px;color:var(--faint);margin-top:10px}
+  .decode-out .src .ansFlag{color:inherit;text-decoration:underline dotted;text-underline-offset:2px}
+  .decode-out .synlist .synrow{padding:9px 0;border-bottom:1px solid var(--line)}
+  .decode-out .synlist .syn-h{font-size:13.5px;color:var(--ink);line-height:1.5}
+  .decode-out .synlist .synrow .src{margin-top:3px;line-height:1.45}
+  .cmp{margin-bottom:12px;padding:10px 12px;background:rgba(217,171,82,.06);border:1px solid var(--line-2);border-radius:12px}
+  .cmp-lab{font-size:11.5px;color:var(--brass-2);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px;font-weight:600}
+  .cmp-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .cmp-row select.btn{flex:1;min-width:96px}
+  .sheet-x{position:sticky;top:0;margin-left:auto;margin-bottom:-32px;display:flex;align-items:center;justify-content:center;background:var(--sky-2);border:1px solid var(--line-2);color:var(--muted);width:32px;height:32px;border-radius:9px;font-size:15px;cursor:pointer;z-index:3}
+  .pactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .me-today{display:none;background:linear-gradient(180deg,rgba(var(--accent-rgb),.11),rgba(var(--accent-rgb),.03));border:1px solid var(--line-2);border-left:3px solid var(--brass);border-radius:14px;padding:13px 15px;margin-bottom:12px}
+  .me-today.show{display:block}
+  .me-today .me-h{font-family:var(--serif);font-size:16px;color:var(--brass-2);margin:0 0 4px}
+  .me-today .me-flavour{font-size:12.5px;color:var(--muted);font-style:italic;margin:0 0 9px;line-height:1.4}
+  .me-today .me-rows > div{padding:7px 0;border-top:1px solid var(--line)}
+  .me-today .me-rows > div:first-child{border-top:0}
+  .me-today .me-rows .mh{font-size:13px;color:var(--ink-soft)}
+  .me-today .me-rows .src{margin-top:2px;line-height:1.4}
+  .me-today .me-next{margin-top:10px;padding:8px 11px;background:rgba(var(--accent-rgb),.10);border-radius:9px;font-size:13px;color:var(--ink-soft)}
+  .youtag{color:var(--on-accent);background:var(--brass-2);font-size:10px;font-weight:700;border-radius:5px;padding:1px 5px;vertical-align:1px;margin-left:6px}
+  .mecheck{display:flex;align-items:flex-start;gap:9px;font-size:13px;line-height:1.4;color:var(--muted);cursor:pointer;padding:2px 0}
+  .pform .mecheck input[type=checkbox]{width:17px;height:17px;min-width:17px;padding:0;margin:1px 0 0;accent-color:var(--brass)}
+  .me-today .btn.primary{margin-top:4px}
+  #today .mood{border-left:2px solid var(--brass);padding-left:11px;color:var(--ink-soft);font-style:italic;margin:0 0 10px}
+  /* floating feedback button (always top-right) + modal over everything */
+  /* HERO BAR: FIXED top bar so the "Star Math" wordmark is ALWAYS on screen (shows
+     in every screenshot = free branding). fixed, not sticky: position:sticky silently
+     fails on some mobile engines under the body's overflow-x:hidden guard (tester's
+     Android scrolled it away, 2026-07-09). body padding-top compensates below.
+     grid 1fr auto 1fr keeps the name dead-centre; the sides clip rather than shove
+     into the wordmark. */
+  :root{--hero-h:46px}
+  .hero{position:fixed;top:0;left:0;right:0;z-index:50;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+    padding:calc(env(safe-area-inset-top,0px) + 7px) calc(env(safe-area-inset-right,0px) + clamp(8px,2.6vw,14px)) 7px calc(env(safe-area-inset-left,0px) + clamp(8px,2.6vw,14px));
+    background:var(--fab-bg);backdrop-filter:blur(8px);border-bottom:1px solid var(--line-2)}
+  .hero-side{display:flex;gap:clamp(4px,1.4vw,7px);align-items:center;min-width:0;overflow:hidden}
+  .hero-r{justify-self:end}
+  .hero-name{font-family:var(--serif);font-size:clamp(14px,4.5vw,19px);font-weight:600;color:var(--ink);white-space:nowrap;text-align:center}
+  .hero-name em{color:var(--brass-2);font-style:italic}
+  .hero .pill{border:1px solid rgba(var(--accent-rgb),.45);background:transparent;color:var(--brass-2);
+    font:inherit;font-weight:600;font-size:clamp(10px,3.2vw,12.5px);letter-spacing:.01em;
+    padding:6px clamp(5px,2vw,11px);border-radius:99px;
+    cursor:pointer;line-height:1;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+  .hero .pill-i{padding:6px 9px;font-size:15px}
+  .hero .pill:hover{border-color:var(--brass-2)}
+  .hero .pill:active{transform:scale(.95)}
+  .fb-modal{position:fixed;top:0;right:0;bottom:0;left:0;z-index:70;display:flex;align-items:center;justify-content:center;
+    padding:18px;background:rgba(6,9,18,.62)}
+  .fb-modal[hidden]{display:none}
+  .fb-box{width:min(460px,100%);max-height:86vh;overflow-y:auto;background:var(--panel);
+    border:1px solid var(--line-2);border-radius:16px;padding:18px 18px 16px;box-shadow:0 24px 60px -14px rgba(0,0,0,.85)}
+  .fb-box h2{font-family:var(--serif);font-size:18px;font-weight:600;margin:0 0 4px}
+  .fb-box .hint{font-size:12px;color:var(--faint);margin:0 0 12px}
+  .fb-box .fb-x{float:right;margin:-6px -4px 0 0;background:none;border:0;color:var(--muted);font-size:22px;line-height:1;cursor:pointer}
+  .fb-box textarea,.fb-box input{width:100%;background:var(--sky-2);border:1px solid var(--line-2);color:var(--ink);font:inherit;font-size:16px;padding:9px 10px;border-radius:9px;box-sizing:border-box}
+  .fb-box textarea{min-height:88px;resize:vertical}
+  .fb-box input{margin-top:8px}
+  .fb-box .btn{margin-top:12px}
+  .fb-voice{margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  #fbMic.rec{border-color:#d6577f;color:#f0a0b8}
+  .fb-status{margin-left:10px;font-size:12.5px;color:var(--brass-2)}
+  .fev .fr{padding:8px 10px}
+  @media (prefers-reduced-motion:reduce){.tray{transition:none}}
+</style>
+</head>
+<body>
+<div id="grain"></div>
+<div class="scrim" id="scrim"></div>
+<header class="hero">
+  <div class="hero-side">
+    <button id="audio" class="pill" aria-pressed="false" aria-label="Ambient sound" title="Ambient sound" hidden>Sound</button>
+    <button id="shareBtn" class="pill" aria-label="Share an image of the sky" title="Share the sky">Share</button>
+  </div>
+  <span class="hero-name">Star <em>Math</em></span>
+  <div class="hero-side hero-r">
+    <button id="fbFab" class="pill" aria-label="Send feedback" title="Send feedback">Feedback</button>
+  </div>
+</header>
+<div class="fb-modal" id="fbModal" role="dialog" aria-modal="true" aria-label="Send feedback" hidden>
+  <div class="fb-box">
+    <button class="fb-x" id="fbClose" aria-label="close">×</button>
+    <h2>Feedback</h2>
+    <p class="hint">Found something off, confusing, or just have a thought? Say it however you like, no format needed, ramble away. Or tap the mic and just talk. We attach what the app was showing so we can reproduce it.</p>
+    <textarea id="fbText" placeholder="Type it however comes out, or record a voice note below…"></textarea>
+    <input id="fbContact" placeholder="Email or WhatsApp, if you want a reply (optional)">
+    <div class="fb-voice"><button type="button" class="btn" id="fbMic">🎤 Record a voice note</button><span class="fb-status" id="fbVoiceStatus"></span></div>
+    <button class="btn primary" id="fbSend">Send feedback</button>
+    <span class="fb-status" id="fbStatus"></span>
+  </div>
+</div>
+
+<div class="fb-modal" id="introModal" role="dialog" aria-modal="true" aria-label="Welcome to Star Math" hidden>
+  <div class="fb-box">
+    <button class="fb-x" id="introClose" aria-label="close">×</button>
+    <h2>The real sky, right now</h2>
+    <p class="hint">Everything here is the actual sky overhead, drawn from real positions. Tap anything, a planet, a sign, the little star-slices, a row of numbers, and it explains itself in plain English. Poke around. Nothing here bites.</p>
+    <button class="btn primary" id="introGot">Got it</button>
+    <button class="btn" id="introTour" style="margin-top:8px">Show me around first</button>
+  </div>
+</div>
+<!-- the two bottom sheets live at body level ON PURPOSE: inside .wrap (which
+     is position:relative + z-index:1 for the starfield) their z-index:40 is
+     trapped in .wrap's stacking context and the z-39 scrim dims them too -->
+<div class="tray" id="tray" role="region" aria-live="polite">
+  <div class="pad">
+    <button class="x" id="trayClose" aria-label="close">×</button>
+    <h3 id="trayTitle"></h3>
+    <div id="trayText"></div>
+  </div>
+</div>
+<div class="decode-out" id="decodeOut"></div>
+<div class="wrap">
+  <div class="mapcard">
+    <div class="m-head"><span class="t">The dial</span><span class="live" id="liveBadge">Tropical · real data</span></div>
+    <canvas id="map" tabindex="0" role="application" aria-label="Geocentric star map: Earth centre, planets on log-scaled orbit rings, zodiac band. Tap a planet or sign, or focus this dial and use arrow keys to move between planets and Enter to open one."></canvas>
+    <p class="m-cap">Angles are exact. Distances are squashed so Saturn fits on a phone.</p>
+    <div class="chips">
+      <button class="chip" data-term="zodiac">the outer band?</button>
+      <button class="chip" data-term="naks">the little ticks?</button>
+      <button class="chip" data-term="rings">the rings?</button>
+      <button class="chip" data-term="retro">℞ backwards?</button>
+      <button class="chip" id="tourBtn" style="color:var(--brass-2);border-color:rgba(240,200,119,.45)">what can I tap?</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn primary" id="play">▸ Play</button>
+    <button class="btn" id="spd">½ day/sec</button>
+    <select class="btn" id="zmode" aria-label="Zodiac system">
+      <option value="tropical">Tropical</option>
+      <option value="lahiri">Sidereal ·Lahiri</option>
+      <option value="kp">Sidereal ·KP</option>
+      <option value="raman">Sidereal ·Raman</option>
+      <option value="fagan">Sidereal ·Fagan/Bradley</option>
+    </select>
+    <select class="btn" id="theme" aria-label="Visual theme">
+      <option value="cosmic">Theme ·Cosmic</option>
+      <option value="litha">Theme ·Litha almanac</option>
+      <option value="tide">Theme ·Tide</option>
+      <option value="grove">Theme ·Grove</option>
+      <option value="ember">Theme ·Ember</option>
+    </select>
+    <button class="btn" id="now">Now</button>
+    <input type="date" id="jump" class="btn" min="1900-01-01" max="2100-12-31" aria-label="Jump the dial to a date" title="Jump to a date">
+    <span class="date" id="dateRead"></span>
+  </div>
+  <input type="range" id="scrub" min="0" max="10000" value="0" aria-label="Scrub through time across the loaded sky data (about the year 1900 to 2100)">
+
+  <div class="me-today" id="meToday"></div>
+
+  <div class="ask" id="askBox">
+    <label for="q">Ask the sky</label>
+    <div class="row">
+      <textarea id="q" spellcheck="false" placeholder="Ask anything, or paste a line: Kuja's on top of Senasuru…"></textarea>
+      <button class="btn primary" id="go">Decode</button>
+    </div>
+    <div class="ask-starters" id="askStarters"></div>
+    <div class="ask-people" id="askPeople"></div>
+    <p class="seeds" id="seeds"></p>
+  </div>
+
+
+  <div class="tablecard">
+    <h2>Today's sky, decoded</h2>
+    <p class="hint">what's actually happening up there right now</p>
+    <div id="today"></div>
+  </div>
+
+  <div class="tablecard">
+    <h2>People</h2>
+    <p class="hint">Save a chart, then ask the box about them by name. Birth data stays on this phone; the only exceptions are ones you trigger: asking the brain about someone by name sends their chart with the question, and sharing (the ↗ link, or a Share image of an open chart) carries that person's name and birth details in what you send, and a backup file holds all of them in plain text.</p>
+    <div id="peopleList"></div>
+    <form id="peopleForm" class="pform">
+      <input name="pname" placeholder="Name (e.g. Sarah)" required>
+      <div class="pgrid">
+        <input name="dob" type="date" required>
+        <input name="tob" type="time" value="12:00">
+        <select name="place">
+          <option value="colombo">Colombo (+5:30)</option>
+          <option value="kandy">Kandy (+5:30)</option>
+          <option value="london">London (UTC)</option>
+          <option value="singapore">Singapore (+8)</option>
+          <option value="perth">Perth (+8)</option>
+          <option value="custom">Custom…</option>
+        </select>
+      </div>
+      <div class="pgrid" id="customPlace" style="display:none">
+        <input name="clat" placeholder="lat (e.g. -31.95)" inputmode="decimal">
+        <input name="clon" placeholder="lon (e.g. 115.86)" inputmode="decimal">
+        <input name="ctz" placeholder="UTC offset (e.g. 8 or 5.5)" inputmode="decimal">
+      </div>
+      <label class="mecheck"><input type="checkbox" name="ismine"> <span>This is <b>my</b> chart. Greet me daily with my own sky.</span></label>
+      <button class="btn primary" type="submit">Save chart</button>
+    </form>
+    <div class="backup" id="backupRow">
+      <button class="btn" type="button" id="backupBtn">Back up charts</button>
+      <button class="btn" type="button" id="restoreBtn">Restore from a backup</button>
+      <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+    </div>
+    <p class="hint bkhint">These charts live on this phone only. Clearing your browser data, or losing the phone, takes them with it. A backup file is the only way to get them back, so save it somewhere that isn't this device. Restoring adds to what you already have, it never overwrites it. The file also carries your saved date-checks.</p>
+  </div>
+
+  <div class="tablecard" id="checkcard">
+    <h2>Check a date</h2>
+    <p class="hint">"Is the 14th alright for this?" Pick a person, a thing, a day, and where you'll be. You get the litha's lean with its working shown, the times to dodge in that place's own clock, and the sky against their chart. A suggestion, never a sentence.</p>
+    <div class="pform">
+      <div class="pgrid">
+        <select id="checkWho" class="btn" aria-label="Whose chart"></select>
+        <select id="checkAct" class="btn" aria-label="What is the day for"></select>
+      </div>
+      <div class="pgrid">
+        <input type="date" id="checkDate" min="1900-01-01" max="2100-12-31" aria-label="The date to check, or the start of a range">
+        <input type="date" id="checkDateEnd" min="1900-01-01" max="2100-12-31" aria-label="Optional end date, for a range" title="Optional: end date for a range">
+      </div>
+      <div class="pgrid">
+        <select id="checkPlace" class="btn" aria-label="Where will you be that day"></select>
+      </div>
+      <p class="src" style="margin:4px 0 8px">One date checks that day. Add the second date to sweep a stretch: up to 90 days, one line per day, tap a day for the full read. Where will you be? Travel counts: the windows follow the place, not your phone. Nearest big city is fine; sunrise shifts by minutes across a region, not hours.</p>
+      <button class="btn primary" id="checkGo" type="button">Check the day</button>
+    </div>
+    <div id="checkSaved"></div>
+    <div id="checkOut"></div>
+  </div>
+
+  <div class="tablecard" id="feedcard">
+    <h2>Approaching &amp; rare</h2>
+    <p class="hint">upcoming line-ups, rarest first. Tap one to jump the dial to that day.</p>
+    <div id="feed"></div>
+  </div>
+
+  <div class="tablecard" id="calcard">
+    <h2>Sky diary</h2>
+    <p class="hint">what's coming: retrogrades, sign changes, eclipses. Tap any line to spin the dial to it.</p>
+    <div id="cal"></div>
+  </div>
+
+  <div class="tablecard">
+    <h2>The numbers behind the dots</h2>
+    <p class="hint">position, star-slice, speed. Tap a row for the plain version.</p>
+    <div class="tscroll"><table><tbody id="tbody"></tbody></table></div>
+  </div>
+
+
+
+  <p class="foot" id="srcNote"></p>
+  <p class="foot"><a href="privacy.html" style="color:inherit">Privacy</a></p>
+</div>
+<script src="starfield.js"></script>
+<script src="data/sky-core.js"></script>
+<script src="data/rarity.js"></script>
+<script src="data/ayanamsa.js"></script>
+<script src="data/chiron.js"></script>
+<script src="data/apogee.js"></script>
+<script src="data/nakshatras.js"></script>
+<script src="lib/astronomy.min.js"></script>
+<script src="astro-core.js"></script>
+<script src="astro-lore.js"></script>
+<script src="metrics.js"></script>
+<script src="app.js"></script>
+<script src="data/sky-loader.js"></script>
+<script src="natal.js"></script>
+<script src="dasha.js"></script>
+<script src="panchanga.js"></script>
+<script src="nekath.js"></script>
+<script src="porondam.js"></script>
+<script src="decoder.js"></script>
+<script src="sky-today.js"></script>
+<script src="ui-shell.js"></script>
+<script src="push.js"></script>
+<script src="people.js"></script>
+<script src="handover.js"></script>
+<script src="glossary.js"></script>
+<script src="ambient.js"></script>
+<script src="share.js"></script>
+<script src="backup.js"></script>
+<script src="get-app.js"></script>
+</body>
+</html>

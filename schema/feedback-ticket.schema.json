@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schema/feedback-ticket.schema.json",
+  "title": "Feedback ticket",
+  "description": "R2 object starmath-feedback/<YYYY-MM-DD>/<ms>-<rand6>.json, written by functions/api/starmath/feedback.js.",
+  "type": "object",
+  "required": [
+    "id",
+    "status",
+    "disposition",
+    "t"
+  ],
+  "properties": {
+    "id": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "From the SeedCounter ticket sequence."
+    },
+    "status": {
+      "enum": [
+        "open",
+        "resolved"
+      ]
+    },
+    "disposition": {
+      "enum": [
+        "new",
+        "planned",
+        "parked",
+        "declined",
+        "shipped"
+      ],
+      "description": "shipped and declined imply status resolved."
+    },
+    "text": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "contact": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "state": {
+      "type": "string",
+      "maxLength": 4000,
+      "description": "App snapshot (SMState) with person names stripped."
+    },
+    "voice": {
+      "type": "string",
+      "description": "Key of the voice note object, or empty."
+    },
+    "ua": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "t": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "solve": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "category": {
+      "type": "string",
+      "maxLength": 60
+    },
+    "resolvedAt": {
+      "type": "string"
+    }
+  }
+}

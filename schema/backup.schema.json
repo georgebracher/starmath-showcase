@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schema/backup.schema.json",
+  "title": "Backup file",
+  "description": "star-math-charts-YYYY-MM-DD.json written by exportAll() in web/people.js. importAll() requires only the people array and validates every record.",
+  "type": "object",
+  "required": [
+    "people"
+  ],
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "app": {
+      "const": "star-math"
+    },
+    "exported": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "people": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "person.schema.json"
+      }
+    },
+    "me": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Signature of the owner's chart, restored only if that person is in the list."
+    },
+    "checks": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "$ref": "date-check.schema.json"
+      }
+    }
+  }
+}

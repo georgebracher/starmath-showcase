@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  tests:
+    name: Test suite (functions + browser gates)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r engine/requirements.txt
+      - name: Build generated sky data (fetch pinned ephemeris + export web/data/sky.js)
+        run: npm run data
+      - name: Resolve Chrome (install pinned stable if the image ships none)
+        run: |
+          CHROME="$(which google-chrome || which google-chrome-stable || which chromium-browser || true)"
+          if [ -z "$CHROME" ]; then
+            echo "No preinstalled Chrome on this runner image; installing via @puppeteer/browsers"
+            npx --yes @puppeteer/browsers install chrome@stable --path "$RUNNER_TEMP/chrome"
+            CHROME="$(find "$RUNNER_TEMP/chrome" -name chrome -type f | head -1)"
+          fi
+          [ -n "$CHROME" ] && [ -x "$CHROME" ] || { echo "FAILED to resolve a Chrome binary"; exit 1; }
+          echo "Using Chrome: $CHROME"
+          echo "CHROME=$CHROME" >> "$GITHUB_ENV"
+      - name: Run npm test (functions.test.mjs + smoke.mjs)
+        run: npm test
+
+  probes:
+    name: Engine probes (Swiss Ephemeris vs shipped tables)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r engine/requirements.txt
+      - run: python engine/validate.py

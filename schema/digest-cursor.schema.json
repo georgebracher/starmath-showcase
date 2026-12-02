@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schema/digest-cursor.schema.json",
+  "title": "Digest cursor",
+  "description": "R2 object starmath-ops/notify-cursor.json, owned by push-sender.",
+  "type": "object",
+  "required": [
+    "seen"
+  ],
+  "properties": {
+    "seen": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Feedback and error keys already emailed."
+    },
+    "t": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

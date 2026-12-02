@@ -1,0 +1,23 @@
+.venv/
+__pycache__/
+.DS_Store
+node_modules/
+
+# secrets + local tool state must never land in git
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+.wrangler/
+*.pem
+*.p12
+*.keystore
+*.jks
+keys.local*
+
+# staged Cloudflare upload (tools/publish.mjs)
+.deploy/
+
+# generated: `npm run data` fetches the ephemeris file and builds the 5.6 MB sky grid
+engine/ephe/*.se1
+web/data/sky.js

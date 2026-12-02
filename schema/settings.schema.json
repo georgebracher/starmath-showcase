@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schema/settings.schema.json",
+  "title": "Device settings",
+  "description": "Non-chart localStorage keys.",
+  "type": "object",
+  "properties": {
+    "sm_zodiac": {
+      "enum": [
+        "tropical",
+        "lahiri",
+        "kp",
+        "raman",
+        "fagan"
+      ],
+      "default": "tropical",
+      "description": "Legacy value 'sidereal' is upgraded to 'lahiri' on read."
+    },
+    "sm_theme": {
+      "type": "string",
+      "default": "cosmic"
+    },
+    "sm_theme_userset": {
+      "const": "1"
+    },
+    "sm_audio": {
+      "enum": [
+        "0",
+        "1"
+      ]
+    },
+    "sm_intro_seen": {
+      "const": "1"
+    },
+    "sm_ioshint_dismissed": {
+      "const": "1"
+    },
+    "sm_me": {
+      "type": "string",
+      "description": "Signature of the owner's chart."
+    },
+    "sm_seeds": {
+      "type": "object",
+      "properties": {
+        "day": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "left": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 11
+        }
+      },
+      "description": "Client mirror of the chat allowance; the server is authoritative."
+    },
+    "sm_push_on": {
+      "const": "1"
+    },
+    "sm_push_del_retry": {
+      "type": "string",
+      "description": "Push endpoint whose server-side delete is pending."
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schema/metrics-batch.schema.json",
+  "title": "Metrics batch",
+  "description": "R2 object starmath-metrics/<YYYY-MM-DD>/<ms>-<rand6>.json. Anonymous event counts; no identifiers.",
+  "type": "array",
+  "maxItems": 50,
+  "items": {
+    "type": "object",
+    "required": [
+      "t",
+      "n"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "t": {
+        "type": "string",
+        "pattern": "^[a-z0-9_:-]{2,40}$"
+      },
+      "n": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 500
+      }
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schema/error-report.schema.json",
+  "title": "Client error report",
+  "description": "R2 object starmath-errors/<YYYY-MM-DD>/<hash16>.json; the hash is SHA-256(msg|src). Same-day repeats increment count.",
+  "type": "object",
+  "required": [
+    "msg",
+    "count",
+    "first",
+    "last"
+  ],
+  "properties": {
+    "msg": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "src": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "state": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "ua": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "first": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}
